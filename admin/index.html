@@ -115,6 +115,29 @@ dialog::backdrop { background: rgba(14,20,22,.45); }
 .d-foot p { flex: 1; min-width: 200px; margin: 0; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
 .chart.small { height: 140px; }
 @media (max-width: 640px) { .minis { grid-template-columns: repeat(2, 1fr); } }
+.compose { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+.field { display: block; margin-bottom: 12px; }
+.field span { display: flex; justify-content: space-between; font-size: 13px; font-weight: 650; color: var(--ink-2); margin-bottom: 6px; }
+.field input[type=text], .field textarea { width: 100%; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; color: var(--ink); background: var(--bg); }
+.field textarea { min-height: 96px; resize: vertical; }
+.field input:focus, .field textarea:focus { outline: 2px solid var(--brand-100); border-color: var(--brand); }
+.seg { display: inline-flex; background: var(--bg-2); border-radius: 12px; padding: 3px; gap: 3px; flex-wrap: wrap; }
+.seg label { font-size: 13.5px; font-weight: 650; padding: 7px 12px; border-radius: 9px; cursor: pointer; color: var(--ink-2); }
+.seg input { display: none; }
+.seg input:checked + span { color: var(--ink); }
+.seg label:has(input:checked) { background: var(--bg); box-shadow: 0 1px 2px rgba(14,20,22,.08); color: var(--ink); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chip { font-size: 12.5px; font-weight: 650; padding: 5px 10px; border-radius: 99px; border: 1px dashed var(--line); background: var(--bg); cursor: pointer; color: var(--ink-2); }
+.chip:hover { border-color: var(--brand); color: var(--brand-700); }
+.result { font-size: 14px; border-radius: 12px; padding: 10px 12px; margin-top: 12px; line-height: 1.5; display: none; }
+.result.ok { background: var(--brand-50); color: var(--brand-700); display: block; }
+.result.err { background: var(--bad-50); color: var(--bad); display: block; }
+.hist { max-height: 330px; overflow-y: auto; }
+.hist .list-row { align-items: flex-start; }
+td.pick, th.pick { width: 34px; padding-right: 0; }
+td.pick input, th.pick input { width: 17px; height: 17px; accent-color: var(--brand); cursor: pointer; }
+.nopush { font-size: 11.5px; color: var(--ink-3); font-weight: 600; }
+@media (max-width: 960px) { .compose { grid-template-columns: 1fr; } }
 @media (max-width: 960px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi.hero { grid-column: span 2; } .grid2 { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .hide-sm { display: none; } input[type=search] { width: 100%; max-width: none; } .panel-head.wrap { flex-direction: column; align-items: stretch; } }
 </style>
@@ -175,13 +198,38 @@ dialog::backdrop { background: rgba(14,20,22,.45); }
   </div>
 
   <div class="card panel" style="margin-top:14px">
+    <div class="compose">
+      <div>
+        <div class="panel-head"><div><h2>Send a message</h2><div class="sub">A phone notification, and a card on their Home screen</div></div></div>
+        <div style="margin-bottom:12px" class="seg" role="radiogroup" aria-label="Send to">
+          <label><input type="radio" name="to" value="all" checked><span>All shops</span></label>
+          <label><input type="radio" name="to" value="picked"><span id="to-picked">Ticked shops (0)</span></label>
+        </div>
+        <div class="chips">
+          <button type="button" class="chip" data-t="Subscription due" data-b="Your Galla Petti subscription of ₹49 is due. Please pay to keep using the app without a break. Reply on WhatsApp if you need help.">Bill due</button>
+          <button type="button" class="chip" data-t="New version available" data-b="A new version of Galla Petti is ready. Download it from gocool9748-sg.github.io/galla-petti and install it over the old one. Your data stays safe.">New version</button>
+          <button type="button" class="chip" data-t="Back up your shop" data-b="Your shop hasn't backed up for a while. Open Galla Petti with the internet on so your bills are saved safely.">Not backed up</button>
+        </div>
+        <label class="field"><span>Title <em class="num" id="t-count">0/80</em></span><input type="text" id="m-title" maxlength="80" placeholder="e.g. Subscription due"></label>
+        <label class="field"><span>Message <em class="num" id="b-count">0/500</em></span><textarea id="m-body" maxlength="500" placeholder="What should the shopkeepers read?"></textarea></label>
+        <button class="primary" id="m-send">Send message</button>
+        <div class="result" id="m-result"></div>
+      </div>
+      <div>
+        <div class="panel-head"><div><h2>Sent messages</h2><div class="sub" id="reach-sub"></div></div></div>
+        <div class="hist" id="history"><div class="skel" style="height:120px"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card panel" style="margin-top:14px">
     <div class="panel-head wrap">
       <div><h2>Shops</h2><div class="sub" id="shops-sub"></div></div>
       <div class="tools"><input type="search" id="q" placeholder="Search name or phone"></div>
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Shop</th><th>Phone</th><th class="hide-sm">Joined</th><th class="r">Bills</th><th>Last used</th><th></th></tr></thead>
+        <thead><tr><th class="pick"><input type="checkbox" id="pick-all" aria-label="Tick all shops shown"></th><th>Shop</th><th>Phone</th><th class="hide-sm">Joined</th><th class="r">Bills</th><th>Last used</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -252,6 +300,7 @@ async function load() {
     data = d;
     render();
     show('dash');
+    loadMessages();
     $('refresh').style.display = '';
   } catch (e) {
     if (!data) { show('signin'); message('Could not load the dashboard. ' + esc(e.message)); }
@@ -327,7 +376,7 @@ function rows() {
     (digits && (s.phone || '').replace(/\D/g, '').includes(digits)));
   $('shops-sub').textContent = data.shops.length + ' shops, newest first · tap a shop for details' + (data.totals.blocked ? ' · ' + data.totals.blocked + ' blocked' : '');
   if (!list.length) {
-    $('rows').innerHTML = `<tr><td colspan="6" class="empty">${data.shops.length ? 'No shop matches your search.' : 'No shops yet. They appear here once a shop is set up and backed up.'}</td></tr>`;
+    $('rows').innerHTML = `<tr><td colspan="7" class="empty">${data.shops.length ? 'No shop matches your search.' : 'No shops yet. They appear here once a shop is set up and backed up.'}</td></tr>`;
     return;
   }
   $('rows').innerHTML = list.map((s) => {
@@ -338,7 +387,8 @@ function rows() {
     const wa = phone.replace(/\D/g, '');
     const nice = /^\+91\d{10}$/.test(phone) ? '+91 ' + phone.slice(3, 8) + ' ' + phone.slice(8) : phone;
     return `<tr class="click" data-id="${esc(s.id)}">
-      <td><div class="shopname">${esc(s.name)}${s.blocked ? ' <span class="pill bad">Blocked</span>' : ''}</div><div class="owner">${esc(s.owner_name)}</div></td>
+      <td class="pick"><input type="checkbox" class="pick-one" data-id="${esc(s.id)}" ${picked.has(s.id) ? 'checked' : ''} aria-label="Tick ${esc(s.name)}"></td>
+      <td><div class="shopname">${esc(s.name)}${s.blocked ? ' <span class="pill bad">Blocked</span>' : ''}</div><div class="owner">${esc(s.owner_name)}${msgs && !reachable.has(s.id) ? ' · <span class="nopush" title="No phone of this shop has registered for notifications yet (needs app 0.1.2). They still see messages inside the app.">no notifications</span>' : ''}</div></td>
       <td class="phone num">${esc(nice) || '—'}</td>
       <td class="hide-sm">${day(s.joined)}</td>
       <td class="r num">${nf.format(s.bills)}</td>
@@ -348,8 +398,84 @@ function rows() {
   }).join('');
 }
 $('q').addEventListener('input', () => data && rows());
+
+// ---- Messages ----------------------------------------------------------
+const picked = new Set();
+let msgs = null, reachable = new Set();
+function updatePicked() {
+  $('to-picked').textContent = 'Ticked shops (' + picked.size + ')';
+}
+$('rows').addEventListener('change', (e) => {
+  const box = e.target.closest('.pick-one');
+  if (!box) return;
+  if (box.checked) picked.add(box.dataset.id); else picked.delete(box.dataset.id);
+  if (picked.size) document.querySelector('input[name=to][value=picked]').checked = true;
+  updatePicked();
+});
+$('pick-all').addEventListener('change', (e) => {
+  document.querySelectorAll('.pick-one').forEach((b) => {
+    b.checked = e.target.checked;
+    if (b.checked) picked.add(b.dataset.id); else picked.delete(b.dataset.id);
+  });
+  if (picked.size) document.querySelector('input[name=to][value=picked]').checked = true;
+  updatePicked();
+});
+const counts = () => {
+  $('t-count').textContent = $('m-title').value.length + '/80';
+  $('b-count').textContent = $('m-body').value.length + '/500';
+};
+$('m-title').addEventListener('input', counts);
+$('m-body').addEventListener('input', counts);
+document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+  $('m-title').value = c.dataset.t; $('m-body').value = c.dataset.b; counts(); $('m-body').focus();
+}));
+
+function result(kind, html) { const r = $('m-result'); r.className = 'result ' + kind; r.innerHTML = html; }
+
+async function loadMessages() {
+  try {
+    const d = await rpc('admin_messages', {});
+    msgs = d.messages; reachable = new Set(d.reachable);
+    $('reach-sub').textContent = reachable.size + ' of ' + data.shops.length + ' shops can get notifications';
+    $('history').innerHTML = msgs.length ? msgs.map((m) => `<div class="list-row"><div class="grow"><b>${esc(m.title)}</b> <span class="muted">· ${new Date(m.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><div class="muted" style="margin-top:2px">${esc(m.body)}</div><div class="muted" style="margin-top:4px">To ${m.shops === null ? 'all shops' : m.shops + (m.shops === 1 ? ' shop' : ' shops')} · notified ${m.sent} of ${m.phones} phones${m.failed ? ' · ' + m.failed + ' failed' : ''}</div></div></div>`).join('') : '<div class="empty">Nothing sent yet.</div>';
+    rows();
+  } catch (e) {
+    $('history').innerHTML = `<div class="banner">Could not load sent messages. ${esc(e.message)}</div>`;
+  }
+}
+
+$('m-send').onclick = async () => {
+  const title = $('m-title').value.trim(), body = $('m-body').value.trim();
+  const toAll = document.querySelector('input[name=to]:checked').value === 'all';
+  if (!title || !body) { result('err', 'Write a title and a message first.'); return; }
+  if (!toAll && !picked.size) { result('err', 'Tick at least one shop in the list below, or choose All shops.'); return; }
+  const who = toAll ? 'ALL ' + data.shops.length + ' shops' : picked.size + (picked.size === 1 ? ' shop' : ' shops');
+  if (!confirm('Send "' + title + '" to ' + who + '?\n\nThey get a phone notification and see it in the app. This can\'t be unsent.')) return;
+  const btn = $('m-send'); btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const res = await fetch(SUPABASE_URL + '/functions/v1/admin-notify', {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, body, shop_ids: toAll ? [] : [...picked] }),
+    });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(r.error || ('Server said ' + res.status));
+    const noPhones = r.phones === 0;
+    result(r.push_error ? 'err' : 'ok',
+      'Sent to ' + who + '. ' + (noPhones ? 'No phone of these shops is registered for notifications yet, so they will see it inside the app.' :
+        'Notified ' + r.sent + ' of ' + r.phones + ' phones' + (r.failed ? ' (' + r.failed + ' failed' + (r.removed ? ', ' + r.removed + ' old phones removed' : '') + ')' : '') + '.') +
+      (r.push_error ? '<br>Notification problem: ' + esc(r.push_error) : ''));
+    $('m-title').value = ''; $('m-body').value = ''; counts();
+    loadMessages();
+  } catch (e) {
+    result('err', 'Could not send: ' + esc(e.message));
+  } finally {
+    btn.disabled = false; btn.textContent = 'Send message';
+  }
+};
 $('rows').addEventListener('click', (e) => {
-  if (e.target.closest('a')) return;
+  if (e.target.closest('a') || e.target.closest('input')) return;
   const tr = e.target.closest('tr[data-id]');
   if (tr) openShop(tr.dataset.id);
 });
