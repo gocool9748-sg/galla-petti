@@ -604,16 +604,46 @@ function renderShop(d) {
       <button class="${d.block ? 'primary' : 'danger'}" id="d-block">${d.block ? 'Unblock shop' : 'Block shop'}</button>
     </div>
     <div class="d-foot zone">
-      <p><b>Delete shop data</b> when the shopkeeper asks you to. Removes the shop, its people, products, bills, khata, stock and cash records from the server for good. Ask them to uninstall the app first: a phone that still has the app backs the shop up again.</p>
-      <button class="danger" id="d-delete">Delete shop data</button>
+      <p><b>Delete account and data</b> when the shopkeeper asks to close their account. Removes the shop and all its records from the server, and deletes the login of everyone in it. Their phones sign out and the shop is removed from them the next time they go online. If they sign in again later, they start a new shop.</p>
+      <button class="danger" id="d-delete-acc">Delete account and data</button>
+    </div>
+    <div class="d-foot zone">
+      <p><b>Delete only the server copy</b>: removes the shop's records from the server but keeps their login. A phone that still has the app (0.1.4 or later) backs the whole shop up again the next time something changes.</p>
+      <button class="danger" id="d-delete">Delete server copy</button>
     </div>`;
   smallChart($('d-chart'), d.days);
   $('d-block').onclick = () => toggleBlock(s, !d.block);
   $('d-delete').onclick = () => deleteShop(s);
+  $('d-delete-acc').onclick = () => deleteAccount(s);
+}
+
+async function deleteAccount(s) {
+  const typed = prompt('Delete the ACCOUNT of "' + s.name + '" and all its data?\n\nThis cannot be undone. Bills, khata, products and stock records are removed for good, everyone in this shop is signed out, and their logins are deleted.\n\nType the shop name to confirm:', '');
+  if (typed === null) return;
+  if (typed.trim().toLowerCase() !== s.name.trim().toLowerCase()) { alert('The name did not match, nothing was deleted.'); return; }
+  const btn = $('d-delete-acc');
+  btn.disabled = true; btn.textContent = 'Deleting…';
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const res = await fetch(SUPABASE_URL + '/functions/v1/admin-notify', {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete_account', shop_id: s.id, confirm_name: typed }),
+    });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(r.error === 'admin account' ? 'this is your own (admin) shop' : (r.error || ('Server said ' + res.status)));
+    $('shop-dialog').close();
+    alert('Deleted "' + s.name + '": ' + r.deleted + ' records removed, ' + r.accounts_deleted + ' of ' + r.accounts + ' logins deleted.' +
+      (r.accounts_failed ? '\n\n' + r.accounts_failed + ' login(s) could not be deleted' + (r.account_error ? ' (' + r.account_error + ')' : '') + '. Their old sign-in is refused anyway; you can remove them in the Firebase console under Authentication.' : ''));
+    await load();
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Delete account and data';
+    alert('Could not delete: ' + e.message);
+  }
 }
 
 async function deleteShop(s) {
-  const typed = prompt('Delete ALL data of "' + s.name + '" from the server?\n\nThis cannot be undone. Bills, khata, products and stock records are removed for good.\n\nType the shop name to confirm:', '');
+  const typed = prompt('Delete the server copy of "' + s.name + '"? Their login stays.\n\nThis cannot be undone. Bills, khata, products and stock records are removed for good.\n\nType the shop name to confirm:', '');
   if (typed === null) return;
   if (typed.trim().toLowerCase() !== s.name.trim().toLowerCase()) { alert('The name did not match, nothing was deleted.'); return; }
   const btn = $('d-delete');
@@ -624,7 +654,7 @@ async function deleteShop(s) {
     alert('Deleted "' + s.name + '": ' + r.deleted + ' records removed.\n\nTheir login account itself still exists; it has no shop now.');
     await load();
   } catch (e) {
-    btn.disabled = false; btn.textContent = 'Delete shop data';
+    btn.disabled = false; btn.textContent = 'Delete server copy';
     alert('Could not delete: ' + e.message);
   }
 }
