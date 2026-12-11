@@ -394,7 +394,7 @@ function renderShop(d) {
   const modeTotal = modes.reduce((a, x) => a + x[1], 0) || 1;
   const fmtTime = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   $('d-body').innerHTML = `
-    ${d.block ? `<div class="banner"><b>Blocked</b> since ${day(d.block.at)}. Backup is stopped for this shop; the app still works on their phone.${d.block.reason ? '<br>Reason: ' + esc(d.block.reason) : ''}</div>` : ''}
+    ${d.block ? `<div class="banner"><b>Blocked</b> since ${day(d.block.at)}. The app is locked on their phones until you unblock.${d.block.reason ? '<br>Reason: ' + esc(d.block.reason) : ''}</div>` : ''}
     <div class="minis" style="${d.block ? 'margin-top:14px' : ''}">
       <div class="mini"><div class="label">Total sales</div><div class="value num">${rupees(m.sales_total)}</div></div>
       <div class="mini"><div class="label">Last 30 days</div><div class="value num">${rupees(m.sales_30d)}</div></div>
@@ -417,7 +417,7 @@ function renderShop(d) {
       ${d.recent_bills.map((b) => `<div class="list-row"><div class="grow num">${esc(b.bill_no)} <span class="muted">· ${esc(modeName[b.mode] || b.mode)} · ${fmtTime(b.at)}</span></div>${b.status === 'voided' ? '<span class="pill off">Voided</span>' : ''}<b class="num">${rupees(b.total)}</b></div>`).join('') || '<div class="muted">No bills yet.</div>'}
     </div>
     <div class="d-foot">
-      <p>${d.block ? 'Unblocking turns backup back on. Their phone catches up within 30 minutes, or when they reopen the app.' : 'Blocking stops backup for every phone of this shop and shows them "Backup stopped". Their data is kept, the app still works offline, and you can unblock any time.'}</p>
+      <p>${d.block ? 'Unblocking opens the app again. Their phone notices within 5 minutes while the app is open, or when they tap Try again.' : 'Blocking locks the app on every phone of this shop, the next time it goes online. Their data is kept, and you can unblock any time.'}</p>
       <button class="${d.block ? 'primary' : 'danger'}" id="d-block">${d.block ? 'Unblock shop' : 'Block shop'}</button>
     </div>`;
   smallChart($('d-chart'), d.days);
@@ -427,9 +427,9 @@ function renderShop(d) {
 async function toggleBlock(s, block) {
   let reason = null;
   if (block) {
-    reason = prompt('Block "' + s.name + '"?\nBackup will stop for this shop. You can unblock later.\n\nReason (only you see this):', '');
+    reason = prompt('Block "' + s.name + '"?\nThey will not be able to use the app until you unblock.\n\nReason (only you see this):', '');
     if (reason === null) return;
-  } else if (!confirm('Unblock "' + s.name + '" and turn its backup back on?')) {
+  } else if (!confirm('Unblock "' + s.name + '" so they can use the app again?')) {
     return;
   }
   const btn = $('d-block');
