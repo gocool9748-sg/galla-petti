@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Galla Petti · Owner dashboard</title>
+<link rel="icon" href="../img/icon.png">
+<style>
+@font-face {
+  font-family: "Jakarta";
+  src: url("../fonts/PlusJakartaSans-Variable.ttf") format("truetype");
+  font-weight: 200 800;
+  font-display: swap;
+}
+:root {
+  --brand: #0F766E; --brand-700: #0B5C56; --brand-50: #EEFBF8; --brand-100: #D3F3EC;
+  --accent: #F59E0B; --accent-50: #FEF6E4;
+  --ink: #0E1416; --ink-2: #4A5559; --ink-3: #78848A;
+  --line: #E4E9EB; --bg: #FFFFFF; --bg-2: #F5F8F8;
+  --bad: #B42318; --bad-50: #FEF3F2;
+  --r: 18px;
+  --shadow: 0 1px 2px rgba(14,20,22,.04), 0 8px 24px rgba(14,20,22,.06);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Jakarta", system-ui, sans-serif; color: var(--ink); background: var(--bg-2); -webkit-font-smoothing: antialiased; }
+.num { font-variant-numeric: tabular-nums; }
+header { background: var(--bg); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.bar { max-width: 1180px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 17px; }
+.logo img { width: 30px; height: 30px; border-radius: 8px; }
+.logo small { font-weight: 600; color: var(--ink-3); font-size: 13px; }
+.spacer { flex: 1; }
+.who { font-size: 13px; color: var(--ink-3); }
+button, .btn { font: inherit; font-weight: 650; font-size: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 9px 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+button:hover, .btn:hover { border-color: var(--ink-3); }
+.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.primary:hover { background: var(--brand-700); border-color: var(--brand-700); }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 60px; }
+.center { min-height: 70vh; display: grid; place-items: center; text-align: center; }
+.card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+.signin { padding: 36px 32px; max-width: 420px; }
+.signin h1 { font-size: 24px; margin: 14px 0 8px; letter-spacing: -.01em; }
+.signin p { color: var(--ink-2); margin: 0 0 22px; line-height: 1.55; }
+.signin img { width: 56px; height: 56px; border-radius: 14px; }
+.msg { margin-top: 16px; font-size: 14px; color: var(--bad); background: var(--bad-50); border-radius: 12px; padding: 12px 14px; text-align: left; line-height: 1.5; display: none; word-break: break-all; }
+.msg code { background: #fff; padding: 2px 6px; border-radius: 6px; }
+h2 { font-size: 16px; margin: 0; letter-spacing: -.005em; }
+.sub { font-size: 13px; color: var(--ink-3); }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.kpi { padding: 18px 18px 16px; }
+.kpi .label { font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.kpi .value { font-size: 32px; font-weight: 760; letter-spacing: -.02em; margin-top: 6px; }
+.kpi .hint { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+.kpi.hero { background: var(--brand); border-color: var(--brand); color: #fff; }
+.kpi.hero .label, .kpi.hero .hint { color: var(--brand-100); }
+.grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-top: 14px; }
+.panel { padding: 18px 20px; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.chart { width: 100%; height: 200px; display: block; }
+.chart text { font-size: 11px; fill: var(--ink-3); font-family: inherit; }
+.chart .grid { stroke: var(--line); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-size: 12px; color: var(--ink-3); font-weight: 650; text-transform: uppercase; letter-spacing: .04em; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+td.r, th.r { text-align: right; }
+.shopname { font-weight: 680; }
+.owner { font-size: 13px; color: var(--ink-3); }
+.phone { white-space: nowrap; }
+.acts { display: flex; gap: 6px; justify-content: flex-end; }
+.acts a { padding: 6px 10px; font-size: 13px; border-radius: 10px; }
+.pill { display: inline-block; font-size: 12px; font-weight: 650; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+.pill.on { background: var(--brand-50); color: var(--brand-700); }
+.pill.mid { background: var(--accent-50); color: #92400E; }
+.pill.off { background: var(--bg-2); color: var(--ink-3); }
+.tools { display: flex; gap: 10px; align-items: center; }
+input[type=search] { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; width: 240px; max-width: 50vw; }
+input[type=search]:focus { outline: 2px solid var(--brand-100); border-color: var(--brand); }
+.table-wrap { overflow-x: auto; margin: 0 -20px; padding: 0 20px; }
+.empty { text-align: center; padding: 34px 10px; color: var(--ink-3); }
+.src-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.src-row:last-child { border-bottom: 0; }
+.src-row .name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src-row .track { width: 90px; height: 8px; background: var(--bg-2); border-radius: 99px; overflow: hidden; }
+.src-row .fill { height: 100%; background: var(--accent); border-radius: 99px; }
+.src-row .n { width: 70px; text-align: right; color: var(--ink-2); font-size: 13px; }
+.skel { background: linear-gradient(90deg, var(--bg-2) 25%, #eef2f3 50%, var(--bg-2) 75%); background-size: 200% 100%; animation: sh 1.2s infinite; border-radius: 10px; }
+@keyframes sh { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+@media (max-width: 960px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi.hero { grid-column: span 2; } .grid2 { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .hide-sm { display: none; } input[type=search] { width: 100%; max-width: none; } .panel-head.wrap { flex-direction: column; align-items: stretch; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo"><img src="../img/icon.png" alt=""><span>Galla Petti <small>· Owner dashboard</small></span></div>
+    <div class="spacer"></div>
+    <span class="who" id="who"></span>
+    <button id="refresh" style="display:none">Refresh</button>
+    <button id="signout" style="display:none">Sign out</button>
+  </div>
+</header>
+
+<main id="view-signin" class="center" style="display:none">
+  <div class="card signin">
+    <img src="../img/icon.png" alt="">
+    <h1>Owner dashboard</h1>
+    <p>Shops using Galla Petti, their owners and website downloads. Only the owner's account can open it.</p>
+    <button class="primary" id="google">Sign in with Google</button>
+    <div class="msg" id="msg"></div>
+  </div>
+</main>
+
+<main id="view-loading" style="display:none">
+  <div class="kpis">
+    <div class="card kpi"><div class="skel" style="height:86px"></div></div>
+    <div class="card kpi"><div class="skel" style="height:86px"></div></div>
+    <div class="card kpi"><div class="skel" style="height:86px"></div></div>
+    <div class="card kpi"><div class="skel" style="height:86px"></div></div>
+    <div class="card kpi"><div class="skel" style="height:86px"></div></div>
+  </div>
+  <div class="card panel" style="margin-top:14px"><div class="skel" style="height:240px"></div></div>
+</main>
+
+<main id="view-dash" style="display:none">
+  <div class="kpis">
+    <div class="card kpi hero"><div class="label">Shops using the app</div><div class="value num" id="k-shops">0</div><div class="hint" id="k-shops-hint"></div></div>
+    <div class="card kpi"><div class="label">Active this week</div><div class="value num" id="k-active">0</div><div class="hint">billed in the last 7 days</div></div>
+    <div class="card kpi"><div class="label">App downloads</div><div class="value num" id="k-dl">0</div><div class="hint" id="k-dl-hint"></div></div>
+    <div class="card kpi"><div class="label">Website visits</div><div class="value num" id="k-views">0</div><div class="hint" id="k-views-hint"></div></div>
+    <div class="card kpi"><div class="label">Bills made</div><div class="value num" id="k-bills">0</div><div class="hint">by all shops, all time</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card panel">
+      <div class="panel-head">
+        <div><h2>Last 30 days</h2><div class="sub">Downloads from the website and new shops set up, per day</div></div>
+        <div class="legend"><span><i style="background:var(--accent)"></i>Downloads</span><span><i style="background:var(--brand)"></i>New shops</span></div>
+      </div>
+      <svg class="chart" id="chart" role="img" aria-label="Downloads and new shops per day"></svg>
+    </div>
+    <div class="card panel">
+      <div class="panel-head"><div><h2>Where downloads come from</h2><div class="sub">Tag links with ?src=name</div></div></div>
+      <div id="sources"></div>
+    </div>
+  </div>
+
+  <div class="card panel" style="margin-top:14px">
+    <div class="panel-head wrap">
+      <div><h2>Shops</h2><div class="sub" id="shops-sub"></div></div>
+      <div class="tools"><input type="search" id="q" placeholder="Search name or phone"></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Shop</th><th>Phone</th><th class="hide-sm">Joined</th><th class="r">Bills</th><th>Last used</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:14px" id="updated"></p>
+</main>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+
+const FIREBASE = {"apiKey": "AIzaSyBHRPYDAWie-rQL-If_Vyy2__CsZX1C4Y8", "authDomain": "galla-petti.firebaseapp.com", "projectId": "galla-petti", "appId": "1:738735644578:web:3a1ed3f058a1b049491cfb"};
+const SUPABASE_URL = 'https://entmjhqkdvbhmvdvzqmz.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_eoihrt22BMVY8NnXLyQfBg_wfKdcmYx';
+
+const auth = getAuth(initializeApp(FIREBASE));
+const $ = (id) => document.getElementById(id);
+const views = ['signin', 'loading', 'dash'];
+const show = (v) => views.forEach((x) => { $('view-' + x).style.display = x === v ? '' : 'none'; });
+const nf = new Intl.NumberFormat('en-IN');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let data = null;
+
+function message(html) { const m = $('msg'); m.innerHTML = html; m.style.display = html ? 'block' : 'none'; }
+
+$('google').onclick = async () => {
+  message('');
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { if (e.code !== 'auth/popup-closed-by-user') message('Could not sign in: ' + esc(e.code || e.message)); }
+};
+$('signout').onclick = () => signOut(auth);
+$('refresh').onclick = () => load();
+
+onAuthStateChanged(auth, (user) => {
+  $('signout').style.display = user ? '' : 'none';
+  $('who').textContent = user ? (user.email || user.phoneNumber || '') : '';
+  if (user) load(); else { $('refresh').style.display = 'none'; show('signin'); }
+});
+
+async function load() {
+  const user = auth.currentUser;
+  if (!user) return;
+  if (!data) show('loading');
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/admin_overview', {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    if (!res.ok) throw new Error('Server said ' + res.status + ': ' + (await res.text()).slice(0, 200));
+    const d = await res.json();
+    if (!d.allowed) {
+      data = null;
+      show('signin');
+      message('This account is not allowed to open the dashboard.<br>Account id: <code>' + esc(d.uid) + '</code>');
+      $('refresh').style.display = 'none';
+      return;
+    }
+    data = d;
+    render();
+    show('dash');
+    $('refresh').style.display = '';
+  } catch (e) {
+    if (!data) { show('signin'); message('Could not load the dashboard. ' + esc(e.message)); }
+  }
+}
+
+function ago(iso) {
+  if (!iso) return null;
+  const mins = (Date.now() - new Date(iso).getTime()) / 60000;
+  if (mins < 60) return 'just now';
+  const h = mins / 60; if (h < 24) return Math.round(h) + ' h ago';
+  const d = Math.round(h / 24); return d === 1 ? 'yesterday' : d + ' days ago';
+}
+const day = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function render() {
+  const t = data.totals, days = data.days;
+  const last7 = (k) => days.slice(-7).reduce((a, x) => a + x[k], 0);
+  $('k-shops').textContent = nf.format(t.shops);
+  $('k-shops-hint').textContent = '+' + last7('signups') + ' this week';
+  $('k-active').textContent = nf.format(t.active_shops);
+  $('k-dl').textContent = nf.format(t.downloads);
+  const conv = t.downloads ? Math.round((t.shops / t.downloads) * 100) : 0;
+  $('k-dl-hint').textContent = t.downloads ? conv + '% of downloads set up a shop' : 'none yet';
+  $('k-views').textContent = nf.format(t.views);
+  $('k-views-hint').textContent = '+' + last7('views') + ' this week';
+  $('k-bills').textContent = nf.format(t.bills);
+  $('updated').textContent = 'Updated ' + new Date(data.generated_at).toLocaleString('en-IN');
+  chart(days);
+  sources(data.sources);
+  rows();
+}
+
+function chart(days) {
+  const svg = $('chart');
+  const W = svg.clientWidth || 700, H = 200, L = 28, B = 22, T = 8;
+  const max = Math.max(1, ...days.map((d) => Math.max(d.downloads, d.signups)));
+  const step = Math.max(1, Math.ceil(max / 4));
+  const top = step * Math.ceil(max / step);
+  const y = (v) => T + (H - T - B) * (1 - v / top);
+  const slot = (W - L) / days.length, bw = Math.max(2, Math.min(9, slot / 2 - 2));
+  let s = '';
+  for (let v = 0; v <= top; v += step) s += `<line class="grid" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  days.forEach((d, i) => {
+    const cx = L + slot * i + slot / 2;
+    const label = new Date(d.day + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const tip = `<title>${label}: ${d.downloads} downloads, ${d.signups} new shops, ${d.views} visits</title>`;
+    s += `<g><rect x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}" fill="transparent">${tip}</rect>`;
+    if (d.downloads) s += `<rect x="${cx - bw - 1}" y="${y(d.downloads)}" width="${bw}" height="${y(0) - y(d.downloads)}" rx="2" fill="var(--accent)">${tip}</rect>`;
+    if (d.signups) s += `<rect x="${cx + 1}" y="${y(d.signups)}" width="${bw}" height="${y(0) - y(d.signups)}" rx="2" fill="var(--brand)">${tip}</rect>`;
+    s += '</g>';
+    if (i % 5 === 4 || i === days.length - 1) s += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${label}</text>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+
+function sources(list) {
+  const el = $('sources');
+  if (!list.length) { el.innerHTML = '<div class="empty">No visits yet.<br>Share the link to see sources here.</div>'; return; }
+  const max = Math.max(1, ...list.map((x) => x.downloads));
+  el.innerHTML = list.slice(0, 8).map((x) => `<div class="src-row"><span class="name">${esc(x.source)}</span>
+    <span class="track"><span class="fill" style="display:block;width:${(x.downloads / max) * 100}%"></span></span>
+    <span class="n num">${x.downloads} / ${x.views}</span></div>`).join('') +
+    '<div class="sub" style="margin-top:8px">downloads / visits</div>';
+}
+
+function rows() {
+  const q = $('q').value.trim().toLowerCase();
+  const digits = q.replace(/\D/g, '');
+  const list = data.shops.filter((s) => !q ||
+    (s.name + ' ' + s.owner_name).toLowerCase().includes(q) ||
+    (digits && (s.phone || '').replace(/\D/g, '').includes(digits)));
+  $('shops-sub').textContent = data.shops.length + ' shops, newest first';
+  if (!list.length) {
+    $('rows').innerHTML = `<tr><td colspan="6" class="empty">${data.shops.length ? 'No shop matches your search.' : 'No shops yet. They appear here once a shop is set up and backed up.'}</td></tr>`;
+    return;
+  }
+  $('rows').innerHTML = list.map((s) => {
+    const last = s.last_bill || s.last_sync;
+    const days = last ? (Date.now() - new Date(last).getTime()) / 864e5 : Infinity;
+    const pill = days < 2 ? 'on' : days < 8 ? 'mid' : 'off';
+    const phone = s.phone || '';
+    const wa = phone.replace(/\D/g, '');
+    const nice = /^\+91\d{10}$/.test(phone) ? '+91 ' + phone.slice(3, 8) + ' ' + phone.slice(8) : phone;
+    return `<tr>
+      <td><div class="shopname">${esc(s.name)}</div><div class="owner">${esc(s.owner_name)}</div></td>
+      <td class="phone num">${esc(nice) || '—'}</td>
+      <td class="hide-sm">${day(s.joined)}</td>
+      <td class="r num">${nf.format(s.bills)}</td>
+      <td><span class="pill ${pill}">${last ? ago(last) : 'not yet'}</span></td>
+      <td><div class="acts">${phone ? `<a class="btn" href="tel:${esc(phone)}">Call</a><a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div></td>
+    </tr>`;
+  }).join('');
+}
+$('q').addEventListener('input', () => data && rows());
+addEventListener('resize', () => data && chart(data.days));
+</script>
+</body>
+</html>
