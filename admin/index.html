@@ -112,6 +112,17 @@ dialog::backdrop { background: rgba(14,20,22,.45); }
 .danger { color: var(--bad); border-color: #F4C7C3; }
 .danger:hover { border-color: var(--bad); }
 .d-foot { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.err { border-bottom: 1px solid var(--line); padding: 10px 0; }
+.err summary { cursor: pointer; list-style: none; font-size: 14px; }
+.err summary::-webkit-details-marker { display: none; }
+.err .msg { font-weight: 650; word-break: break-word; }
+.err pre { white-space: pre-wrap; word-break: break-all; font-size: 11.5px; background: var(--bg-2); border-radius: 10px; padding: 10px; margin: 8px 0 0; max-height: 260px; overflow: auto; }
+.ver-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ver-row:last-child { border-bottom: 0; }
+.ver-row .grow { flex: 1; }
+.app-ver { font-size: 13px; }
+.app-ver .muted { display: block; font-size: 11.5px; }
+.d-foot.zone { border-top-color: #F4C7C3; }
 .d-foot p { flex: 1; min-width: 200px; margin: 0; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
 .chart.small { height: 140px; }
 @media (max-width: 640px) { .minis { grid-template-columns: repeat(2, 1fr); } }
@@ -222,6 +233,17 @@ td.pick input, th.pick input { width: 17px; height: 17px; accent-color: var(--br
     </div>
   </div>
 
+  <div class="grid2">
+    <div class="card panel">
+      <div class="panel-head"><div><h2>Errors from the app</h2><div class="sub" id="err-sub">Last 30 days, sent with backups (app 0.1.3 and newer)</div></div></div>
+      <div id="errors"><div class="skel" style="height:90px"></div></div>
+    </div>
+    <div class="card panel">
+      <div class="panel-head"><div><h2>App versions</h2><div class="sub" id="ver-sub">Phones seen in the last 60 days</div></div></div>
+      <div id="versions"><div class="skel" style="height:90px"></div></div>
+    </div>
+  </div>
+
   <div class="card panel" style="margin-top:14px">
     <div class="panel-head wrap">
       <div><h2>Shops</h2><div class="sub" id="shops-sub"></div></div>
@@ -229,7 +251,7 @@ td.pick input, th.pick input { width: 17px; height: 17px; accent-color: var(--br
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th class="pick"><input type="checkbox" id="pick-all" aria-label="Tick all shops shown"></th><th>Shop</th><th>Phone</th><th class="hide-sm">Joined</th><th class="r">Bills</th><th>Last used</th><th></th></tr></thead>
+        <thead><tr><th class="pick"><input type="checkbox" id="pick-all" aria-label="Tick all shops shown"></th><th>Shop</th><th>Phone</th><th class="hide-sm">Joined</th><th class="r">Bills</th><th class="hide-sm">App</th><th>Last used</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -301,6 +323,7 @@ async function load() {
     render();
     show('dash');
     loadMessages();
+    loadHealth();
     $('refresh').style.display = '';
   } catch (e) {
     if (!data) { show('signin'); message('Could not load the dashboard. ' + esc(e.message)); }
@@ -376,7 +399,7 @@ function rows() {
     (digits && (s.phone || '').replace(/\D/g, '').includes(digits)));
   $('shops-sub').textContent = data.shops.length + ' shops, newest first · tap a shop for details' + (data.totals.blocked ? ' · ' + data.totals.blocked + ' blocked' : '');
   if (!list.length) {
-    $('rows').innerHTML = `<tr><td colspan="7" class="empty">${data.shops.length ? 'No shop matches your search.' : 'No shops yet. They appear here once a shop is set up and backed up.'}</td></tr>`;
+    $('rows').innerHTML = `<tr><td colspan="8" class="empty">${data.shops.length ? 'No shop matches your search.' : 'No shops yet. They appear here once a shop is set up and backed up.'}</td></tr>`;
     return;
   }
   $('rows').innerHTML = list.map((s) => {
@@ -392,12 +415,43 @@ function rows() {
       <td class="phone num">${esc(nice) || '—'}</td>
       <td class="hide-sm">${day(s.joined)}</td>
       <td class="r num">${nf.format(s.bills)}</td>
+      <td class="hide-sm">${appCell(s.id)}</td>
       <td><span class="pill ${pill}">${last ? ago(last) : 'not yet'}</span></td>
       <td><div class="acts">${phone ? `<a class="btn" href="tel:${esc(phone)}">Call</a><a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div></td>
     </tr>`;
   }).join('');
 }
 $('q').addEventListener('input', () => data && rows());
+
+// ---- App versions and errors -----------------------------------------
+let health = null, latestBuild = null;
+const isOld = (a) => latestBuild !== null && a.build < latestBuild;
+function appCell(id) {
+  const a = health && health.shops[id];
+  if (!a) return '<span class="muted" title="Phones report their version from app 0.1.3">—</span>';
+  return `<div class="app-ver">${isOld(a) ? '<span class="pill mid">' + esc(a.version) + '</span>' : '<b class="num">' + esc(a.version) + '</b>'}<span class="muted">${esc(a.model || '')}</span></div>`;
+}
+async function loadHealth() {
+  try {
+    const [h, latest] = await Promise.all([
+      rpc('admin_health', {}),
+      fetch('../version.json?t=' + Date.now()).then((r) => r.ok ? r.json() : null).catch(() => null),
+    ]);
+    health = h; latestBuild = latest ? latest.build : null;
+    const total = h.versions.reduce((a, v) => a + v.phones, 0);
+    $('ver-sub').textContent = (latest ? 'Newest on the website: ' + latest.version + ' · ' : '') + total + ' phones seen in the last 60 days';
+    $('versions').innerHTML = h.versions.length ? h.versions.map((v) => `<div class="ver-row"><div class="grow"><b class="num">${esc(v.version)}</b> ${latestBuild !== null && v.build >= latestBuild ? '<span class="pill on">Newest</span>' : '<span class="pill mid">Old</span>'}</div><span class="muted">${v.shops} ${v.shops === 1 ? 'shop' : 'shops'}</span><b class="num">${v.phones} ${v.phones === 1 ? 'phone' : 'phones'}</b></div>`).join('') +
+      '<p class="sub" style="margin-top:10px">Phones on 0.1.2 or older don\'t report. Send them a "New version" message.</p>'
+      : '<div class="empty">No phone has reported yet. Phones report from app 0.1.3, after a backup.</div>';
+    const errs = h.errors;
+    $('err-sub').textContent = errs.length ? errs.reduce((a, e) => a + e.count, 0) + ' errors in the last 30 days · newest first · tap one for details' : 'Last 30 days, sent with backups (app 0.1.3 and newer)';
+    $('errors').innerHTML = errs.length ? errs.map((e) => `<details class="err"><summary><div class="msg">${esc(e.message.length > 160 ? e.message.slice(0, 160) + '…' : e.message)}</div><div class="muted" style="margin-top:3px">${e.count}× · ${e.phones} ${e.phones === 1 ? 'phone' : 'phones'} · ${e.shops} ${e.shops === 1 ? 'shop' : 'shops'} · version ${e.versions.map(esc).join(', ')} · last ${ago(e.last_at)}</div></summary>${e.message.length > 160 ? '<pre>' + esc(e.message) + '</pre>' : ''}${e.stack ? '<pre>' + esc(e.stack) + '</pre>' : ''}</details>`).join('')
+      : '<div class="empty">No errors reported.</div>';
+    rows();
+  } catch (e) {
+    $('errors').innerHTML = $('versions').innerHTML = `<div class="banner">Could not load. ${esc(e.message)}</div>`;
+  }
+}
 
 // ---- Messages ----------------------------------------------------------
 const picked = new Set();
@@ -539,15 +593,40 @@ function renderShop(d) {
     <div class="d-sec"><h3>Phones using this shop</h3>
       ${d.devices.map((x) => `<div class="list-row"><div class="grow"><b>${esc(x.code)}</b> · ${esc(x.name)}</div><span class="muted">since ${day(x.since)}</span></div>`).join('') || '<div class="muted">None backed up yet.</div>'}
     </div>
+    <div class="d-sec"><h3>App on their phone</h3>
+      ${(() => { const a = health && health.shops[s.id]; return a ? `<div class="list-row"><div class="grow"><b>Version ${esc(a.version)}</b>${isOld(a) ? ' <span class="pill mid">Update available</span>' : ''} <span class="muted">· ${esc(a.model || 'unknown phone')} · ${esc(a.android || '')}</span></div><span class="muted">seen ${ago(a.last_seen)}</span></div>` : '<div class="muted">Not reported yet. Phones report their version from app 0.1.3.</div>'; })()}
+    </div>
     <div class="d-sec"><h3>Latest bills</h3>
       ${d.recent_bills.map((b) => `<div class="list-row"><div class="grow num">${esc(b.bill_no)} <span class="muted">· ${esc(modeName[b.mode] || b.mode)} · ${fmtTime(b.at)}</span></div>${b.status === 'voided' ? '<span class="pill off">Voided</span>' : ''}<b class="num">${rupees(b.total)}</b></div>`).join('') || '<div class="muted">No bills yet.</div>'}
     </div>
     <div class="d-foot">
       <p>${d.block ? 'Unblocking opens the app again. Their phone notices within 5 minutes while the app is open, or when they tap Try again.' : 'Blocking locks the app on every phone of this shop, the next time it goes online. Their data is kept, and you can unblock any time.'}</p>
       <button class="${d.block ? 'primary' : 'danger'}" id="d-block">${d.block ? 'Unblock shop' : 'Block shop'}</button>
+    </div>
+    <div class="d-foot zone">
+      <p><b>Delete shop data</b> when the shopkeeper asks you to. Removes the shop, its people, products, bills, khata, stock and cash records from the server for good. Ask them to uninstall the app first: a phone that still has the app backs the shop up again.</p>
+      <button class="danger" id="d-delete">Delete shop data</button>
     </div>`;
   smallChart($('d-chart'), d.days);
   $('d-block').onclick = () => toggleBlock(s, !d.block);
+  $('d-delete').onclick = () => deleteShop(s);
+}
+
+async function deleteShop(s) {
+  const typed = prompt('Delete ALL data of "' + s.name + '" from the server?\n\nThis cannot be undone. Bills, khata, products and stock records are removed for good.\n\nType the shop name to confirm:', '');
+  if (typed === null) return;
+  if (typed.trim().toLowerCase() !== s.name.trim().toLowerCase()) { alert('The name did not match, nothing was deleted.'); return; }
+  const btn = $('d-delete');
+  btn.disabled = true; btn.textContent = 'Deleting…';
+  try {
+    const r = await rpc('admin_delete_shop', { p_shop_id: s.id, p_confirm_name: typed });
+    $('shop-dialog').close();
+    alert('Deleted "' + s.name + '": ' + r.deleted + ' records removed.\n\nTheir login account itself still exists; it has no shop now.');
+    await load();
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Delete shop data';
+    alert('Could not delete: ' + e.message);
+  }
 }
 
 async function toggleBlock(s, block) {

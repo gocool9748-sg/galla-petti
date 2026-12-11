@@ -192,6 +192,8 @@ main { overflow-x: clip; }
 .faq summary::after { content: "+"; font-weight: 500; font-size: 26px; line-height: 1; color: var(--ink-3); transition: transform .2s; }
 .faq details[open] summary::after { transform: rotate(45deg); }
 .faq p { margin: 12px 0 0; color: var(--ink-2); }
+.faq ol { margin: 10px 0 0; padding-left: 22px; color: var(--ink-2); }
+.faq li { margin: 6px 0; }
 
 /* Final CTA */
 .final { background: linear-gradient(135deg, var(--brand) 0%, var(--brand-900) 100%); color: #fff; border-radius: 32px; padding: 72px 32px; text-align: center; position: relative; overflow: hidden; }
@@ -235,7 +237,7 @@ footer a { color: var(--ink-2); }
           </a>
           <a class="btn btn-ghost btn-lg" href="#install">How to install</a>
         </div>
-        <p class="dl-meta">Version 0.1.2 · 33 MB · Android 7 or newer · <a href="apk/galla-petti-older-phones.apk">Older phone? Get this version</a></p>
+        <p class="dl-meta">Version 0.1.3 · 33 MB · Android 7 or newer · <a href="apk/galla-petti-older-phones.apk">Older phone? Get this version</a></p>
         <div class="trust">
           <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>0% commission on UPI</span>
           <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Works offline</span>
@@ -439,6 +441,16 @@ footer a { color: var(--ink-2); }
           <summary>How do I update the app?</summary>
           <p>Download the new version from this page and install it over the old one. Your data stays. Don't uninstall the app first.</p>
         </details>
+        <details id="previous">
+          <summary>The new version doesn't work on my phone. Can I go back?</summary>
+          <p>Yes. The previous version, 0.1.2, is still here: <a href="apk/previous/galla-petti.apk">download 0.1.2</a> (or <a href="apk/previous/galla-petti-older-phones.apk">0.1.2 for older phones</a>). Android can't install an older version over a newer one, so:</p>
+          <ol>
+            <li>With the internet on, open Galla Petti and check Settings says your shop is <b>backed up</b>. Anything not backed up is lost in the next step.</li>
+            <li>Uninstall Galla Petti, then install the 0.1.2 file.</li>
+            <li>Log in with the same number. Your shop, products, bills and khata come back from the backup.</li>
+          </ol>
+          <p>Please also <a href="mailto:gocool9748@gmail.com">email us</a> your phone's name so we can fix the new version.</p>
+        </details>
         <details>
           <summary>Do I need a printer or a computer?</summary>
           <p>No. Galla Petti runs entirely on your Android phone. You can share bills and reports on WhatsApp.</p>
@@ -464,7 +476,7 @@ footer a { color: var(--ink-2); }
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           Download for Android
         </a>
-        <p class="dl-meta">Version 0.1.2 · 33 MB · <a href="apk/galla-petti-older-phones.apk">Version for older phones</a></p>
+        <p class="dl-meta">Version 0.1.3 · 33 MB · <a href="apk/galla-petti-older-phones.apk">Version for older phones</a></p>
       </div>
     </div>
   </section>
