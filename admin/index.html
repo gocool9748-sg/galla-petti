@@ -454,7 +454,7 @@ function smallChart(svg, days) {
     const x = L + slot * i + (slot - bw) / 2;
     const label = new Date(d.day + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
     if (d.sales) s += `<rect x="${x}" y="${y(d.sales)}" width="${bw}" height="${y(0) - y(d.sales)}" rx="2" fill="var(--brand)"><title>${label}: ${rupees(d.sales)}, ${d.bills} bills</title></rect>`;
-    if (i % 7 === 6 || i === days.length - 1) s += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${label}</text>`;
+    if ((days.length - 1 - i) % 7 === 0) s += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${label}</text>`;
   });
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.innerHTML = s;
