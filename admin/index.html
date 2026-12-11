@@ -90,6 +90,31 @@ input[type=search]:focus { outline: 2px solid var(--brand-100); border-color: va
 .skel { background: linear-gradient(90deg, var(--bg-2) 25%, #eef2f3 50%, var(--bg-2) 75%); background-size: 200% 100%; animation: sh 1.2s infinite; border-radius: 10px; }
 @keyframes sh { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+.pill.bad { background: var(--bad-50); color: var(--bad); }
+tbody tr.click { cursor: pointer; }
+tbody tr.click:hover td { background: var(--bg-2); }
+dialog { border: 0; padding: 0; border-radius: var(--r); width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 40px); box-shadow: 0 24px 64px rgba(14,20,22,.25); color: var(--ink); }
+dialog::backdrop { background: rgba(14,20,22,.45); }
+.d-head { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); padding: 18px 22px; display: flex; gap: 12px; align-items: flex-start; z-index: 2; }
+.d-head h2 { font-size: 20px; }
+.d-body { padding: 18px 22px 24px; }
+.d-sec { margin-top: 20px; }
+.d-sec h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); margin: 0 0 10px; }
+.minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mini { background: var(--bg-2); border-radius: 14px; padding: 12px 14px; }
+.mini .label { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+.mini .value { font-size: 20px; font-weight: 740; margin-top: 2px; }
+.list-row { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.list-row:last-child { border-bottom: 0; }
+.list-row .grow { flex: 1; min-width: 0; }
+.muted { color: var(--ink-3); font-size: 13px; }
+.banner { border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.5; background: var(--bad-50); color: var(--bad); }
+.danger { color: var(--bad); border-color: #F4C7C3; }
+.danger:hover { border-color: var(--bad); }
+.d-foot { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.d-foot p { flex: 1; min-width: 200px; margin: 0; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
+.chart.small { height: 140px; }
+@media (max-width: 640px) { .minis { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 960px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi.hero { grid-column: span 2; } .grid2 { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .hide-sm { display: none; } input[type=search] { width: 100%; max-width: none; } .panel-head.wrap { flex-direction: column; align-items: stretch; } }
 </style>
@@ -163,6 +188,14 @@ input[type=search]:focus { outline: 2px solid var(--brand-100); border-color: va
   </div>
   <p class="sub" style="margin-top:14px" id="updated"></p>
 </main>
+
+<dialog id="shop-dialog" aria-labelledby="d-name">
+  <div class="d-head">
+    <div style="flex:1;min-width:0"><h2 id="d-name"></h2><div class="sub" id="d-owner"></div></div>
+    <button id="d-close" aria-label="Close">Close</button>
+  </div>
+  <div class="d-body" id="d-body"></div>
+</dialog>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
@@ -292,7 +325,7 @@ function rows() {
   const list = data.shops.filter((s) => !q ||
     (s.name + ' ' + s.owner_name).toLowerCase().includes(q) ||
     (digits && (s.phone || '').replace(/\D/g, '').includes(digits)));
-  $('shops-sub').textContent = data.shops.length + ' shops, newest first';
+  $('shops-sub').textContent = data.shops.length + ' shops, newest first · tap a shop for details' + (data.totals.blocked ? ' · ' + data.totals.blocked + ' blocked' : '');
   if (!list.length) {
     $('rows').innerHTML = `<tr><td colspan="6" class="empty">${data.shops.length ? 'No shop matches your search.' : 'No shops yet. They appear here once a shop is set up and backed up.'}</td></tr>`;
     return;
@@ -304,8 +337,8 @@ function rows() {
     const phone = s.phone || '';
     const wa = phone.replace(/\D/g, '');
     const nice = /^\+91\d{10}$/.test(phone) ? '+91 ' + phone.slice(3, 8) + ' ' + phone.slice(8) : phone;
-    return `<tr>
-      <td><div class="shopname">${esc(s.name)}</div><div class="owner">${esc(s.owner_name)}</div></td>
+    return `<tr class="click" data-id="${esc(s.id)}">
+      <td><div class="shopname">${esc(s.name)}${s.blocked ? ' <span class="pill bad">Blocked</span>' : ''}</div><div class="owner">${esc(s.owner_name)}</div></td>
       <td class="phone num">${esc(nice) || '—'}</td>
       <td class="hide-sm">${day(s.joined)}</td>
       <td class="r num">${nf.format(s.bills)}</td>
@@ -315,6 +348,117 @@ function rows() {
   }).join('');
 }
 $('q').addEventListener('input', () => data && rows());
+$('rows').addEventListener('click', (e) => {
+  if (e.target.closest('a')) return;
+  const tr = e.target.closest('tr[data-id]');
+  if (tr) openShop(tr.dataset.id);
+});
+$('d-close').onclick = () => $('shop-dialog').close();
+$('shop-dialog').addEventListener('click', (e) => { if (e.target === $('shop-dialog')) $('shop-dialog').close(); });
+
+const rupees = (p) => '₹' + nf.format(Math.round((p || 0) / 100));
+const modeName = { cash: 'Cash', upi: 'UPI', credit: 'Khata', split: 'Split' };
+
+async function rpc(fn, body) {
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  });
+  const text = await res.text();
+  if (!res.ok) { let m = text; try { m = JSON.parse(text).message; } catch (e) {} throw new Error(m || ('Server said ' + res.status)); }
+  return JSON.parse(text);
+}
+
+async function openShop(id) {
+  const row = data.shops.find((x) => x.id === id);
+  $('d-name').textContent = row ? row.name : 'Shop';
+  $('d-owner').textContent = row ? row.owner_name : '';
+  $('d-body').innerHTML = '<div class="skel" style="height:90px"></div><div class="skel" style="height:140px;margin-top:14px"></div><div class="skel" style="height:120px;margin-top:14px"></div>';
+  const dlg = $('shop-dialog');
+  if (!dlg.open) dlg.showModal();
+  try {
+    renderShop(await rpc('admin_shop', { p_shop_id: id }));
+  } catch (e) {
+    $('d-body').innerHTML = `<div class="banner">Could not load this shop. ${esc(e.message)}</div><div class="d-foot"><button class="primary" id="d-retry">Try again</button></div>`;
+    $('d-retry').onclick = () => openShop(id);
+  }
+}
+
+function renderShop(d) {
+  const s = d.shop, c = d.counts, m = d.money;
+  $('d-name').textContent = s.name;
+  $('d-owner').textContent = s.owner_name + ' · joined ' + day(s.joined) + (d.last_sync ? ' · last backup ' + ago(d.last_sync) : '');
+  const modes = Object.entries(d.by_mode || {}).sort((a, b) => b[1] - a[1]);
+  const modeTotal = modes.reduce((a, x) => a + x[1], 0) || 1;
+  const fmtTime = (iso) => new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  $('d-body').innerHTML = `
+    ${d.block ? `<div class="banner"><b>Blocked</b> since ${day(d.block.at)}. Backup is stopped for this shop; the app still works on their phone.${d.block.reason ? '<br>Reason: ' + esc(d.block.reason) : ''}</div>` : ''}
+    <div class="minis" style="${d.block ? 'margin-top:14px' : ''}">
+      <div class="mini"><div class="label">Total sales</div><div class="value num">${rupees(m.sales_total)}</div></div>
+      <div class="mini"><div class="label">Last 30 days</div><div class="value num">${rupees(m.sales_30d)}</div></div>
+      <div class="mini"><div class="label">Bills</div><div class="value num">${nf.format(c.bills)}</div></div>
+      <div class="mini"><div class="label">Products</div><div class="value num">${nf.format(c.products)}</div></div>
+      <div class="mini"><div class="label">Khata customers</div><div class="value num">${nf.format(c.customers)}</div></div>
+      <div class="mini"><div class="label">Khata due to shop</div><div class="value num">${rupees(m.khata_due)}</div></div>
+    </div>
+    <div class="d-sec"><h3>Sales per day, last 30 days</h3><svg class="chart small" id="d-chart" role="img" aria-label="Sales per day"></svg></div>
+    <div class="d-sec"><h3>How customers paid</h3>
+      ${modes.length ? modes.map(([k, v]) => `<div class="src-row"><span class="name">${esc(modeName[k] || k)}</span><span class="track"><span class="fill" style="display:block;width:${(v / modeTotal) * 100}%;background:var(--brand)"></span></span><span class="n num" style="width:90px">${rupees(v)}</span></div>`).join('') : '<div class="muted">No bills yet.</div>'}
+    </div>
+    <div class="d-sec"><h3>People</h3>
+      ${d.people.map((p) => `<div class="list-row"><div class="grow"><b class="num">${esc(p.phone)}</b> <span class="muted">· ${p.role === 'owner' ? 'Owner' : 'Staff'}${p.google ? ' · Google login' : ''}</span></div><span class="muted">since ${day(p.since)}</span></div>`).join('') || '<div class="muted">No one.</div>'}
+    </div>
+    <div class="d-sec"><h3>Phones using this shop</h3>
+      ${d.devices.map((x) => `<div class="list-row"><div class="grow"><b>${esc(x.code)}</b> · ${esc(x.name)}</div><span class="muted">since ${day(x.since)}</span></div>`).join('') || '<div class="muted">None backed up yet.</div>'}
+    </div>
+    <div class="d-sec"><h3>Latest bills</h3>
+      ${d.recent_bills.map((b) => `<div class="list-row"><div class="grow num">${esc(b.bill_no)} <span class="muted">· ${esc(modeName[b.mode] || b.mode)} · ${fmtTime(b.at)}</span></div>${b.status === 'voided' ? '<span class="pill off">Voided</span>' : ''}<b class="num">${rupees(b.total)}</b></div>`).join('') || '<div class="muted">No bills yet.</div>'}
+    </div>
+    <div class="d-foot">
+      <p>${d.block ? 'Unblocking turns backup back on. Their phone catches up within 30 minutes, or when they reopen the app.' : 'Blocking stops backup for every phone of this shop and shows them "Backup stopped". Their data is kept, the app still works offline, and you can unblock any time.'}</p>
+      <button class="${d.block ? 'primary' : 'danger'}" id="d-block">${d.block ? 'Unblock shop' : 'Block shop'}</button>
+    </div>`;
+  smallChart($('d-chart'), d.days);
+  $('d-block').onclick = () => toggleBlock(s, !d.block);
+}
+
+async function toggleBlock(s, block) {
+  let reason = null;
+  if (block) {
+    reason = prompt('Block "' + s.name + '"?\nBackup will stop for this shop. You can unblock later.\n\nReason (only you see this):', '');
+    if (reason === null) return;
+  } else if (!confirm('Unblock "' + s.name + '" and turn its backup back on?')) {
+    return;
+  }
+  const btn = $('d-block');
+  btn.disabled = true; btn.textContent = block ? 'Blocking…' : 'Unblocking…';
+  try {
+    await rpc('admin_set_shop_blocked', { p_shop_id: s.id, p_blocked: block, p_reason: reason });
+    await load();
+    await openShop(s.id);
+  } catch (e) {
+    btn.disabled = false; btn.textContent = block ? 'Block shop' : 'Unblock shop';
+    alert('Could not ' + (block ? 'block' : 'unblock') + ': ' + e.message);
+  }
+}
+
+function smallChart(svg, days) {
+  const W = svg.clientWidth || 700, H = 140, L = 46, B = 20, T = 6;
+  const max = Math.max(1, ...days.map((d) => d.sales));
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  const slot = (W - L) / days.length, bw = Math.max(2, Math.min(14, slot - 4));
+  let s = `<line class="grid" x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}"/><line class="grid" x1="${L}" x2="${W}" y1="${y(max)}" y2="${y(max)}"/><text x="${L - 6}" y="${y(max) + 4}" text-anchor="end">${rupees(max)}</text><text x="${L - 6}" y="${y(0) + 4}" text-anchor="end">₹0</text>`;
+  days.forEach((d, i) => {
+    const x = L + slot * i + (slot - bw) / 2;
+    const label = new Date(d.day + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    if (d.sales) s += `<rect x="${x}" y="${y(d.sales)}" width="${bw}" height="${y(0) - y(d.sales)}" rx="2" fill="var(--brand)"><title>${label}: ${rupees(d.sales)}, ${d.bills} bills</title></rect>`;
+    if (i % 7 === 6 || i === days.length - 1) s += `<text x="${x + bw / 2}" y="${H - 4}" text-anchor="middle">${label}</text>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
 addEventListener('resize', () => data && chart(data.days));
 </script>
 </body>
