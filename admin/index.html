@@ -126,6 +126,8 @@ dialog::backdrop { background: rgba(14,20,22,.45); }
 .d-foot p { flex: 1; min-width: 200px; margin: 0; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
 .chart.small { height: 140px; }
 @media (max-width: 640px) { .minis { grid-template-columns: repeat(2, 1fr); } }
+.linkrow { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+@media (max-width: 640px) { .linkrow { grid-template-columns: 1fr; } }
 .compose { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
 .field { display: block; margin-bottom: 12px; }
 .field span { display: flex; justify-content: space-between; font-size: 13px; font-weight: 650; color: var(--ink-2); margin-bottom: 6px; }
@@ -223,6 +225,14 @@ td.pick input, th.pick input { width: 17px; height: 17px; accent-color: var(--br
         </div>
         <label class="field"><span>Title <em class="num" id="t-count">0/80</em></span><input type="text" id="m-title" maxlength="80" placeholder="e.g. Subscription due"></label>
         <label class="field"><span>Message <em class="num" id="b-count">0/500</em></span><textarea id="m-body" maxlength="500" placeholder="What should the shopkeepers read?"></textarea></label>
+        <div class="linkrow">
+          <label class="field"><span>Button link <em class="num" title="The button shows in app 0.1.7 and newer; older apps show only the text">optional · app 0.1.7+</em></span><input type="url" id="m-link" maxlength="300" placeholder="https://…"></label>
+          <label class="field"><span>Button text <em class="num" id="l-count">0/30</em></span><input type="text" id="m-label" maxlength="30" placeholder="e.g. Install from Play Store"></label>
+        </div>
+        <div class="chips" style="margin-top:-4px">
+          <button type="button" class="chip link-chip" data-u="https://play.google.com/store/apps/details?id=app.gallapetti" data-l="Play Store lo install">Play Store link</button>
+          <button type="button" class="chip link-chip" data-u="https://www.instagram.com/arthamchesko/" data-l="Instagram page">Instagram link</button>
+        </div>
         <button class="primary" id="m-send">Send message</button>
         <div class="result" id="m-result"></div>
       </div>
@@ -477,10 +487,15 @@ $('pick-all').addEventListener('change', (e) => {
 const counts = () => {
   $('t-count').textContent = $('m-title').value.length + '/80';
   $('b-count').textContent = $('m-body').value.length + '/500';
+  $('l-count').textContent = $('m-label').value.length + '/30';
 };
 $('m-title').addEventListener('input', counts);
 $('m-body').addEventListener('input', counts);
-document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+$('m-label').addEventListener('input', counts);
+document.querySelectorAll('.link-chip').forEach((c) => c.addEventListener('click', () => {
+  $('m-link').value = c.dataset.u; $('m-label').value = c.dataset.l; counts();
+}));
+document.querySelectorAll('.chip:not(.link-chip)').forEach((c) => c.addEventListener('click', () => {
   $('m-title').value = c.dataset.t; $('m-body').value = c.dataset.b; counts(); $('m-body').focus();
 }));
 
@@ -491,7 +506,7 @@ async function loadMessages() {
     const d = await rpc('admin_messages', {});
     msgs = d.messages; reachable = new Set(d.reachable);
     $('reach-sub').textContent = reachable.size + ' of ' + data.shops.length + ' shops can get notifications';
-    $('history').innerHTML = msgs.length ? msgs.map((m) => `<div class="list-row"><div class="grow"><b>${esc(m.title)}</b> <span class="muted">· ${new Date(m.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><div class="muted" style="margin-top:2px">${esc(m.body)}</div><div class="muted" style="margin-top:4px">To ${m.shops === null ? 'all shops' : m.shops + (m.shops === 1 ? ' shop' : ' shops')} · notified ${m.sent} of ${m.phones} phones${m.failed ? ' · ' + m.failed + ' failed' : ''}</div></div></div>`).join('') : '<div class="empty">Nothing sent yet.</div>';
+    $('history').innerHTML = msgs.length ? msgs.map((m) => `<div class="list-row"><div class="grow"><b>${esc(m.title)}</b> <span class="muted">· ${new Date(m.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span><div class="muted" style="margin-top:2px">${esc(m.body)}</div>${m.link ? `<div class="muted" style="margin-top:2px">Button: <b>${esc(m.link_label || 'Open')}</b> → ${esc(m.link)}</div>` : ''}<div class="muted" style="margin-top:4px">To ${m.shops === null ? 'all shops' : m.shops + (m.shops === 1 ? ' shop' : ' shops')} · notified ${m.sent} of ${m.phones} phones${m.failed ? ' · ' + m.failed + ' failed' : ''}</div></div></div>`).join('') : '<div class="empty">Nothing sent yet.</div>';
     rows();
   } catch (e) {
     $('history').innerHTML = `<div class="banner">Could not load sent messages. ${esc(e.message)}</div>`;
@@ -502,6 +517,9 @@ $('m-send').onclick = async () => {
   const title = $('m-title').value.trim(), body = $('m-body').value.trim();
   const toAll = document.querySelector('input[name=to]:checked').value === 'all';
   if (!title || !body) { result('err', 'Write a title and a message first.'); return; }
+  const link_url = $('m-link').value.trim(), link_label = $('m-label').value.trim();
+  if (link_url && !/^https:\/\/\S+$/.test(link_url)) { result('err', 'The button link must start with https://'); return; }
+  if (!link_url && link_label) { result('err', 'Add the button link, or clear the button text.'); return; }
   if (!toAll && !picked.size) { result('err', 'Tick at least one shop in the list below, or choose All shops.'); return; }
   const who = toAll ? 'ALL ' + data.shops.length + ' shops' : picked.size + (picked.size === 1 ? ' shop' : ' shops');
   if (!confirm('Send "' + title + '" to ' + who + '?\n\nThey get a phone notification and see it in the app. This can\'t be unsent.')) return;
@@ -511,7 +529,7 @@ $('m-send').onclick = async () => {
     const res = await fetch(SUPABASE_URL + '/functions/v1/admin-notify', {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, body, shop_ids: toAll ? [] : [...picked] }),
+      body: JSON.stringify({ title, body, shop_ids: toAll ? [] : [...picked], link_url, link_label }),
     });
     const r = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(r.error || ('Server said ' + res.status));
@@ -520,7 +538,7 @@ $('m-send').onclick = async () => {
       'Sent to ' + who + '. ' + (noPhones ? 'No phone of these shops is registered for notifications yet, so they will see it inside the app.' :
         'Notified ' + r.sent + ' of ' + r.phones + ' phones' + (r.failed ? ' (' + r.failed + ' failed' + (r.removed ? ', ' + r.removed + ' old phones removed' : '') + ')' : '') + '.') +
       (r.push_error ? '<br>Notification problem: ' + esc(r.push_error) : ''));
-    $('m-title').value = ''; $('m-body').value = ''; counts();
+    $('m-title').value = ''; $('m-body').value = ''; $('m-link').value = ''; $('m-label').value = ''; counts();
     loadMessages();
   } catch (e) {
     result('err', 'Could not send: ' + esc(e.message));
