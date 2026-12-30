@@ -125,6 +125,10 @@ dialog::backdrop { background: rgba(14,20,22,.45); }
 .d-foot.zone { border-top-color: #F4C7C3; }
 .d-foot p { flex: 1; min-width: 200px; margin: 0; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
 .chart.small { height: 140px; }
+.cleanup { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: var(--bad-50); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+.cleanup p { flex: 1; min-width: 240px; margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.cleanup select { font: inherit; font-weight: 650; border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; background: var(--bg); color: var(--ink); }
+.cleanup button:disabled { opacity: .5; cursor: default; }
 @media (max-width: 640px) { .minis { grid-template-columns: repeat(2, 1fr); } }
 .linkrow { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
 @media (max-width: 640px) { .linkrow { grid-template-columns: 1fr; } }
@@ -189,11 +193,11 @@ td.pick input, th.pick input { width: 17px; height: 17px; accent-color: var(--br
 
 <main id="view-dash" style="display:none">
   <div class="kpis">
-    <div class="card kpi hero"><div class="label">Shops using the app</div><div class="value num" id="k-shops">0</div><div class="hint" id="k-shops-hint"></div></div>
-    <div class="card kpi"><div class="label">Active this week</div><div class="value num" id="k-active">0</div><div class="hint">billed in the last 7 days</div></div>
-    <div class="card kpi"><div class="label">App downloads</div><div class="value num" id="k-dl">0</div><div class="hint" id="k-dl-hint"></div></div>
+    <div class="card kpi hero"><div class="label">Play Store users</div><div class="value num" id="k-shops">0</div><div class="hint" id="k-shops-hint"></div></div>
+    <div class="card kpi"><div class="label">Active this week</div><div class="value num" id="k-active">0</div><div class="hint" id="k-active-hint">Play Store shops that billed</div></div>
+    <div class="card kpi"><div class="label">Website downloads</div><div class="value num" id="k-dl">0</div><div class="hint" id="k-dl-hint"></div></div>
     <div class="card kpi"><div class="label">Website visits</div><div class="value num" id="k-views">0</div><div class="hint" id="k-views-hint"></div></div>
-    <div class="card kpi"><div class="label">Bills made</div><div class="value num" id="k-bills">0</div><div class="hint">by all shops, all time</div></div>
+    <div class="card kpi"><div class="label">Bills made</div><div class="value num" id="k-bills">0</div><div class="hint" id="k-bills-hint">by Play Store shops</div></div>
   </div>
 
   <div class="grid2">
@@ -258,6 +262,16 @@ td.pick input, th.pick input { width: 17px; height: 17px; accent-color: var(--br
     <div class="panel-head wrap">
       <div><h2>Shops</h2><div class="sub" id="shops-sub"></div></div>
       <div class="tools"><input type="search" id="q" placeholder="Search name or phone"></div>
+    </div>
+    <div class="seg" id="groups" role="radiogroup" aria-label="Which shops" style="margin-bottom:12px">
+      <label><input type="radio" name="grp" value="play" checked><span id="g-play">Play Store</span></label>
+      <label><input type="radio" name="grp" value="old"><span id="g-old">Old app</span></label>
+      <label><input type="radio" name="grp" value="idle"><span id="g-idle">Not using</span></label>
+      <label><input type="radio" name="grp" value="all"><span id="g-all">All</span></label>
+    </div>
+    <div class="cleanup" id="cleanup" style="display:none">
+      <p>Not on the Play Store version, and nothing heard from the phone for <select id="idle-days" aria-label="Days without use"><option value="7" selected>7 days</option><option value="14">14 days</option><option value="30">30 days</option></select>. Most have uninstalled the app, but a shop that only works offline also looks like this, so check the bills before you delete.</p>
+      <button class="danger" id="idle-delete" disabled>Delete ticked shops (0)</button>
     </div>
     <div class="table-wrap">
       <table>
@@ -352,19 +366,55 @@ const day = (iso) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric',
 function render() {
   const t = data.totals, days = data.days;
   const last7 = (k) => days.slice(-7).reduce((a, x) => a + x[k], 0);
-  $('k-shops').textContent = nf.format(t.shops);
-  $('k-shops-hint').textContent = '+' + last7('signups') + ' this week';
-  $('k-active').textContent = nf.format(t.active_shops);
   $('k-dl').textContent = nf.format(t.downloads);
-  const conv = t.downloads ? Math.round((t.shops / t.downloads) * 100) : 0;
-  $('k-dl-hint').textContent = t.downloads ? conv + '% of downloads set up a shop' : 'none yet';
+  $('k-dl-hint').textContent = t.downloads ? 'old app, from the website' : 'none yet';
   $('k-views').textContent = nf.format(t.views);
   $('k-views-hint').textContent = '+' + last7('views') + ' this week';
-  $('k-bills').textContent = nf.format(t.bills);
   $('updated').textContent = 'Updated ' + new Date(data.generated_at).toLocaleString('en-IN');
   chart(days);
   sources(data.sources);
+  groupTotals();
   rows();
+}
+
+// ---- Which shops use the Play Store app ---------------------------------
+// Play builds are numbered 3000+ (website APKs 1000+ and 2000+).
+const PLAY_BUILD = 3000;
+let idleDays = 7;
+const group = () => document.querySelector('input[name=grp]:checked').value;
+const onPlay = (s, h) => !!(h && h.shops[s.id] && h.shops[s.id].build >= PLAY_BUILD);
+// The last sign of life: a bill, a backup or the app reporting its version.
+function lastUse(s, h) {
+  const a = h && h.shops[s.id];
+  const times = [s.last_bill, s.last_sync, s.joined, a && a.last_seen].filter(Boolean).map((x) => new Date(x).getTime());
+  return times.length ? Math.max(...times) : 0;
+}
+// play / old / idle; null until the app versions have loaded.
+function groupOf(s, h) {
+  if (!h) return null;
+  if (onPlay(s, h)) return 'play';
+  return Date.now() - lastUse(s, h) > idleDays * 864e5 ? 'idle' : 'old';
+}
+function groupTotals() {
+  const n = { play: 0, old: 0, idle: 0 };
+  let bills = 0, active = 0;
+  data.shops.forEach((s) => {
+    const g = groupOf(s, health);
+    if (g) n[g]++;
+    if (g !== 'play') return;
+    bills += s.bills;
+    if (s.last_bill && Date.now() - new Date(s.last_bill).getTime() < 7 * 864e5) active++;
+  });
+  const v = (x) => health ? nf.format(x) : '…';
+  $('k-shops').textContent = v(n.play);
+  $('k-shops-hint').textContent = health ? n.old + ' on the old app · ' + n.idle + ' not using' : 'loading';
+  $('k-active').textContent = v(active);
+  $('k-bills').textContent = v(bills);
+  $('k-bills-hint').textContent = 'by Play Store shops · ' + nf.format(data.totals.bills) + ' by everyone';
+  $('g-play').textContent = 'Play Store (' + v(n.play) + ')';
+  $('g-old').textContent = 'Old app (' + v(n.old) + ')';
+  $('g-idle').textContent = 'Not using (' + v(n.idle) + ')';
+  $('g-all').textContent = 'All (' + nf.format(data.shops.length) + ')';
 }
 
 function chart(days) {
@@ -404,16 +454,20 @@ function sources(list) {
 function rows() {
   const q = $('q').value.trim().toLowerCase();
   const digits = q.replace(/\D/g, '');
-  const list = data.shops.filter((s) => !q ||
+  const g = group();
+  const inGroup = data.shops.filter((s) => g === 'all' || groupOf(s, health) === g);
+  const list = inGroup.filter((s) => !q ||
     (s.name + ' ' + s.owner_name).toLowerCase().includes(q) ||
     (digits && (s.phone || '').replace(/\D/g, '').includes(digits)));
-  $('shops-sub').textContent = data.shops.length + ' shops, newest first · tap a shop for details' + (data.totals.blocked ? ' · ' + data.totals.blocked + ' blocked' : '');
+  $('cleanup').style.display = g === 'idle' && health ? '' : 'none';
+  updatePicked();
+  $('shops-sub').textContent = inGroup.length + (inGroup.length === 1 ? ' shop' : ' shops') + ', newest first · tap a shop for details' + (data.totals.blocked ? ' · ' + data.totals.blocked + ' blocked' : '');
   if (!list.length) {
-    $('rows').innerHTML = `<tr><td colspan="8" class="empty">${data.shops.length ? 'No shop matches your search.' : 'No shops yet. They appear here once a shop is set up and backed up.'}</td></tr>`;
+    $('rows').innerHTML = `<tr><td colspan="8" class="empty">${emptyText(g, inGroup.length)}</td></tr>`;
     return;
   }
   $('rows').innerHTML = list.map((s) => {
-    const last = s.last_bill || s.last_sync;
+    const last = lastUse(s, health);
     const days = last ? (Date.now() - new Date(last).getTime()) / 864e5 : Infinity;
     const pill = days < 2 ? 'on' : days < 8 ? 'mid' : 'off';
     const phone = s.phone || '';
@@ -432,10 +486,23 @@ function rows() {
   }).join('');
 }
 $('q').addEventListener('input', () => data && rows());
+function emptyText(g, inGroup) {
+  if (inGroup) return 'No shop matches your search.';
+  if (g !== 'all' && !health) return healthError ? 'Could not load the app versions. Tap Refresh, or choose All.' : 'Loading app versions…';
+  return { play: 'No Play Store users yet. A shop appears here after its first backup from the Play Store app.',
+    old: 'Nobody is on the old app.', idle: 'No unused shops. Nothing to clean up.',
+    all: 'No shops yet. They appear here once a shop is set up and backed up.' }[g];
+}
+// Ticks never carry over from one group to another.
+function clearPicked() { picked.clear(); $('pick-all').checked = false; }
+$('groups').addEventListener('change', () => { if (data) { clearPicked(); rows(); } });
+$('idle-days').addEventListener('change', (e) => { idleDays = Number(e.target.value); clearPicked(); groupTotals(); rows(); });
 
 // ---- App versions and errors -----------------------------------------
-let health = null, latestBuild = null;
-const isOld = (a) => latestBuild !== null && a.build < latestBuild;
+let health = null, healthError = false, latestBuild = null;
+// 1008, 2008 and 3008 are the same app for different phones or the Play Store.
+const plain = (b) => b % 1000;
+const isOld = (a) => latestBuild !== null && plain(a.build) < plain(latestBuild);
 function appCell(id) {
   const a = health && health.shops[id];
   if (!a) return '<span class="muted" title="Phones report their version from app 0.1.3">—</span>';
@@ -447,27 +514,34 @@ async function loadHealth() {
       rpc('admin_health', {}),
       fetch('../version.json?t=' + Date.now()).then((r) => r.ok ? r.json() : null).catch(() => null),
     ]);
-    health = h; latestBuild = latest ? latest.build : null;
+    health = h; healthError = false; latestBuild = latest ? latest.build : null;
     const total = h.versions.reduce((a, v) => a + v.phones, 0);
     $('ver-sub').textContent = (latest ? 'Newest on the website: ' + latest.version + ' · ' : '') + total + ' phones seen in the last 60 days';
-    $('versions').innerHTML = h.versions.length ? h.versions.map((v) => `<div class="ver-row"><div class="grow"><b class="num">${esc(v.version)}</b> ${latestBuild !== null && v.build >= latestBuild ? '<span class="pill on">Newest</span>' : '<span class="pill mid">Old</span>'}</div><span class="muted">${v.shops} ${v.shops === 1 ? 'shop' : 'shops'}</span><b class="num">${v.phones} ${v.phones === 1 ? 'phone' : 'phones'}</b></div>`).join('') +
+    $('versions').innerHTML = h.versions.length ? h.versions.map((v) => `<div class="ver-row"><div class="grow"><b class="num">${esc(v.version)}</b> ${v.build >= PLAY_BUILD ? '<span class="pill on">Play Store</span>' : '<span class="pill mid">Website</span>'}</div><span class="muted">${v.shops} ${v.shops === 1 ? 'shop' : 'shops'}</span><b class="num">${v.phones} ${v.phones === 1 ? 'phone' : 'phones'}</b></div>`).join('') +
       '<p class="sub" style="margin-top:10px">Phones on 0.1.2 or older don\'t report. Send them a "New version" message.</p>'
       : '<div class="empty">No phone has reported yet. Phones report from app 0.1.3, after a backup.</div>';
     const errs = h.errors;
     $('err-sub').textContent = errs.length ? errs.reduce((a, e) => a + e.count, 0) + ' errors in the last 30 days · newest first · tap one for details' : 'Last 30 days, sent with backups (app 0.1.3 and newer)';
     $('errors').innerHTML = errs.length ? errs.map((e) => `<details class="err"><summary><div class="msg">${esc(e.message.length > 160 ? e.message.slice(0, 160) + '…' : e.message)}</div><div class="muted" style="margin-top:3px">${e.count}× · ${e.phones} ${e.phones === 1 ? 'phone' : 'phones'} · ${e.shops} ${e.shops === 1 ? 'shop' : 'shops'} · version ${e.versions.map(esc).join(', ')} · last ${ago(e.last_at)}</div></summary>${e.message.length > 160 ? '<pre>' + esc(e.message) + '</pre>' : ''}${e.stack ? '<pre>' + esc(e.stack) + '</pre>' : ''}</details>`).join('')
       : '<div class="empty">No errors reported.</div>';
+    groupTotals();
     rows();
   } catch (e) {
+    healthError = !health;
+    rows();
     $('errors').innerHTML = $('versions').innerHTML = `<div class="banner">Could not load. ${esc(e.message)}</div>`;
   }
 }
 
 // ---- Messages ----------------------------------------------------------
 const picked = new Set();
-let msgs = null, reachable = new Set();
+let msgs = null, reachable = new Set(), deleting = false;
+const idlePicked = () => group() === 'idle' && data ? data.shops.filter((s) => picked.has(s.id) && groupOf(s, health) === 'idle') : [];
 function updatePicked() {
   $('to-picked').textContent = 'Ticked shops (' + picked.size + ')';
+  const n = idlePicked().length;
+  $('idle-delete').textContent = 'Delete ticked shops (' + n + ')';
+  $('idle-delete').disabled = deleting || !n;
 }
 $('rows').addEventListener('change', (e) => {
   const box = e.target.closest('.pick-one');
@@ -635,6 +709,52 @@ function renderShop(d) {
   $('d-delete-acc').onclick = () => deleteAccount(s);
 }
 
+// The delete used by one shop and by the clean-up list.
+async function deleteAccountCall(s, name) {
+  const token = await auth.currentUser.getIdToken();
+  const res = await fetch(SUPABASE_URL + '/functions/v1/admin-notify', {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'delete_account', shop_id: s.id, confirm_name: name }),
+  });
+  const r = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(r.error === 'admin account' ? 'this is your own (admin) shop' : (r.error || ('Server said ' + res.status)));
+  return r;
+}
+
+$('idle-delete').onclick = async () => {
+  const chosen = idlePicked();
+  if (!chosen.length || deleting) return;
+  const names = chosen.slice(0, 15).map((s) => '• ' + s.name + ' (' + s.bills + ' bills)').join('\n') + (chosen.length > 15 ? '\n…and ' + (chosen.length - 15) + ' more' : '');
+  const typed = prompt('Delete ' + chosen.length + (chosen.length === 1 ? ' shop' : ' shops') + ' for good?\n\n' + names + '\n\nTheir bills, khata, products and logins are removed from the server, and from the phone if the app is still there. This cannot be undone.\n\nType DELETE to confirm:', '');
+  if (typed === null) return;
+  if (typed.trim() !== 'DELETE') { alert('You did not type DELETE, so nothing was deleted.'); return; }
+  const btn = $('idle-delete');
+  deleting = true; btn.disabled = true; btn.textContent = 'Checking…';
+  const done = [], back = [], failed = [];
+  try {
+    for (const [i, s] of chosen.entries()) {
+      btn.textContent = 'Deleting ' + (i + 1) + ' of ' + chosen.length + '…';
+      try {
+        // Look again just before each one: a shop that came back is kept.
+        const [d, h] = await Promise.all([rpc('admin_overview', {}), rpc('admin_health', {})]);
+        const now = d.shops.find((x) => x.id === s.id);
+        if (!now) continue;
+        if (groupOf(now, h) !== 'idle') { back.push(s.name); continue; }
+        await deleteAccountCall(s, now.name);
+        done.push(s.name);
+      } catch (e) { failed.push(s.name + ': ' + e.message); }
+    }
+  } finally {
+    deleting = false;
+    clearPicked();
+  }
+  alert('Deleted ' + done.length + ' of ' + chosen.length + ' shops.' +
+    (back.length ? '\n\nKept, because they used the app again:\n' + back.join('\n') : '') +
+    (failed.length ? '\n\nNot deleted:\n' + failed.join('\n') : ''));
+  await load();
+};
+
 async function deleteAccount(s) {
   const typed = prompt('Delete the ACCOUNT of "' + s.name + '" and all its data?\n\nThis cannot be undone. Bills, khata, products and stock records are removed for good, everyone in this shop is signed out, and their logins are deleted.\n\nType the shop name to confirm:', '');
   if (typed === null) return;
@@ -642,14 +762,7 @@ async function deleteAccount(s) {
   const btn = $('d-delete-acc');
   btn.disabled = true; btn.textContent = 'Deleting…';
   try {
-    const token = await auth.currentUser.getIdToken();
-    const res = await fetch(SUPABASE_URL + '/functions/v1/admin-notify', {
-      method: 'POST',
-      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'delete_account', shop_id: s.id, confirm_name: typed }),
-    });
-    const r = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(r.error === 'admin account' ? 'this is your own (admin) shop' : (r.error || ('Server said ' + res.status)));
+    const r = await deleteAccountCall(s, typed);
     $('shop-dialog').close();
     alert('Deleted "' + s.name + '": ' + r.deleted + ' records removed, ' + r.accounts_deleted + ' of ' + r.accounts + ' logins deleted.' +
       (r.accounts_failed ? '\n\n' + r.accounts_failed + ' login(s) could not be deleted' + (r.account_error ? ' (' + r.account_error + ')' : '') + '. Their old sign-in is refused anyway; you can remove them in the Firebase console under Authentication.' : ''));
