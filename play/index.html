@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Galla Petti from the Play Store</title>
+<meta name="description" content="Galla Petti is on Google Play. Billing, khata and stock for kirana shops. Free to download.">
+<meta name="theme-color" content="#0F766E">
+<meta property="og:title" content="Galla Petti is on the Play Store">
+<meta property="og:description" content="Scan. Bill. Get paid. Khata and stock, right on your phone. Free to download.">
+<meta property="og:image" content="https://gocool9748-sg.github.io/galla-petti/img/icon.png">
+<link rel="icon" href="../img/icon.png">
+<style>
+@font-face { font-family: "Jakarta"; src: url("../fonts/PlusJakartaSans-Variable.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; justify-content: center; padding: 28px 22px 40px; font-family: "Jakarta", system-ui, "Segoe UI", sans-serif; color: #fff; text-align: center; line-height: 1.5; background: #0B5C56 radial-gradient(120% 70% at 20% 0%, #14958A 0%, #0F766E 45%, #073B37 100%) no-repeat; }
+main { width: 100%; max-width: 420px; }
+.icon { width: 104px; height: 104px; border-radius: 26px; display: block; margin: 0 auto 18px; box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 18px 40px rgba(0,0,0,.3); }
+h1 { font-size: 34px; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; margin: 0; }
+.lead { font-size: 18px; color: #D3F3EC; margin: 10px 0 26px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 64px; padding: 14px 18px; border-radius: 18px; border: 0; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.btn:active { transform: scale(.98); }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.main { background: #FBB534; color: #042624; box-shadow: 0 16px 36px rgba(0,0,0,.28); }
+.free { font-size: 15px; color: #D3F3EC; margin: 14px 0 0; }
+.help { margin-top: 26px; padding: 18px; border-radius: 18px; background: rgba(255,255,255,.12); text-align: left; font-size: 16px; }
+.help b { font-weight: 750; }
+.help ol { margin: 8px 0 14px; padding-left: 22px; }
+.help li { margin: 5px 0; }
+.second { min-height: 52px; font-size: 16px; font-weight: 700; background: #fff; color: #073B37; border-radius: 14px; }
+.link { background: none; border: 0; font: inherit; font-size: 15px; font-weight: 650; color: #fff; text-decoration: underline; text-underline-offset: 4px; padding: 14px; margin-top: 8px; cursor: pointer; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <img class="icon" src="../img/icon.png" alt="" width="104" height="104">
+  <h1>Galla Petti</h1>
+  <p class="lead">Scan chesthe bill ready. UPI, khata, stock anni mee phone lone.</p>
+  <a class="btn main" id="go" href="https://play.google.com/store/apps/details?id=app.gallapetti">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
+    Open Play Store
+  </a>
+  <p class="free">Free download · Android phones</p>
+  <button class="link" id="show-help" type="button">Play Store not opening?</button>
+  <div class="help" id="help" hidden>
+    <b>Play Store open avvatleda?</b>
+    <ol>
+      <li>Tap the <b>3 dots</b> at the top right of this screen.</li>
+      <li>Choose <b>Open in browser</b> (or Chrome).</li>
+      <li>Tap <b>Open Play Store</b> again.</li>
+    </ol>
+    <button class="btn second" id="copy" type="button">Copy Play Store link</button>
+    <p style="margin:12px 0 0">Or open the Play Store and search <b>Galla Petti</b>.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var STORE = 'https://play.google.com/store/apps/details?id=app.gallapetti';
+  var go = document.getElementById('go'), help = document.getElementById('help'), more = document.getElementById('show-help'), copy = document.getElementById('copy');
+  function showHelp() { help.hidden = false; more.hidden = true; }
+  more.onclick = showHelp;
+
+  // Instagram's own browser can ignore play.google.com links, so on Android the
+  // button asks the phone to open the Play Store app itself.
+  if (/Android/i.test(navigator.userAgent)) {
+    go.href = 'intent://details?id=app.gallapetti#Intent;scheme=market;action=android.intent.action.VIEW;' +
+      'category=android.intent.category.BROWSABLE;package=com.android.vending;' +
+      'S.browser_fallback_url=' + encodeURIComponent(STORE) + ';end';
+  }
+  // Still here two seconds after the tap: show the other ways.
+  go.addEventListener('click', function () {
+    setTimeout(function () { if (document.visibilityState === 'visible') showHelp(); }, 2000);
+  });
+
+  copy.onclick = function () {
+    function done(ok) { copy.textContent = ok ? 'Copied. Paste it in Chrome' : STORE; }
+    function old() {
+      var t = document.createElement('textarea');
+      t.value = STORE; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      t.remove(); done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(STORE).then(function () { done(true); }, old);
+    else old();
+  };
+
+  // Counts the visit, like the home page: nothing personal is sent.
+  try {
+    var seen = false;
+    try { seen = sessionStorage.getItem('gp_play_seen') === '1'; sessionStorage.setItem('gp_play_seen', '1'); } catch (e) {}
+    if (!seen && location.protocol === 'https:') {
+      fetch('https://entmjhqkdvbhmvdvzqmz.supabase.co/rest/v1/rpc/log_site_event', {
+        method: 'POST', keepalive: true,
+        headers: { apikey: 'sb_publishable_eoihrt22BMVY8NnXLyQfBg_wfKdcmYx', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_kind: 'view', p_variant: null, p_source: new URLSearchParams(location.search).get('src') || 'play_page' })
+      }).catch(function () {});
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
